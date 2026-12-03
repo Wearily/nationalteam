@@ -505,3 +505,6 @@ h1 { font-size: 36px; font-weight: 720; } h2 { font-size: 22px; } h3 { font-size
 
 .flag.sm { margin-right: 5px; vertical-align: -1px; }
 .t.fixed td:first-child { text-overflow: clip; }
+
+/* the logo is the favicon image, drawn as is */
+img.brand-mark { display: block; border-radius: 22%; background: none; box-shadow: 0 6px 20px rgba(0,0,0,0.45); object-fit: contain; }

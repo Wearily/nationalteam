@@ -24,7 +24,7 @@ const NAV: { label: string; items: { name: Name; label: string }[] }[] = [
 ]
 
 function Mark({ size = 38 }: { size?: number }) {
-  return <div className="brand-mark" style={{ width: size, height: size }}><span style={{ width: size * 0.64, height: size * 0.64, fontSize: size * 0.27 }}>TM</span></div>
+  return <img className="brand-mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={size} height={size} style={{ width: size, height: size }} />
 }
 
 function Start() {
