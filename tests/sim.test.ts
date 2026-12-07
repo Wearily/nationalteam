@@ -202,6 +202,21 @@ describe('match left half-played', () => {
   })
 })
 
+describe('substitutions', () => {
+  it('allows five changes, and a sixth only once extra time has begun', () => {
+    const r = new Rng(4)
+    let et = 0, regular = 0
+    for (let i = 0; i < 150; i++) {
+      const h = synthTeam(r, 'H', 72, '4-3-3', 0), a = synthTeam(r, 'A', 72, '4-2-3-1', 100)
+      const m = new MatchSim(h, a, { seed: r.int(1, 1e9), neutral: true, knockout: true, subs: 5, importance: 1, record: false }).run()
+      const used = Math.max(m.ps[0].filter((p) => p.subOn).length, m.ps[1].filter((p) => p.subOn).length)
+      if (m.events.some((e) => /extra time/i.test(e.text))) { et++; expect(used).toBeLessThanOrEqual(6) } else { regular++; expect(used).toBeLessThanOrEqual(5) }
+    }
+    expect(et).toBeGreaterThan(0)
+    expect(regular).toBeGreaterThan(0)
+  }, 60_000)
+})
+
 describe('career', () => {
   it('runs 500 days headless, completes the Asian Cup, and survives a save round-trip', () => {
     const g = Game.create(synthRaw(), 42, 'Test')

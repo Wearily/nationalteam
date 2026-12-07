@@ -884,15 +884,17 @@ export class MatchSim {
       this.tick(50, true)
       this.mustSub[t].push(pl.id)
       this.injured.push([t, pl.id])
-      if (this.teams[t].ai || this.subsUsed[t] >= this.opts.subs) this.forceSub(t, s)
+      if (this.teams[t].ai || this.subsUsed[t] >= this.subCap) this.forceSub(t, s)
     }
   }
   injured: [number, number][] = []
   /** The elevens and shapes that kicked off, for the match report. */
   startXI: [number[], number[]] = [[], []]
   startFormation: [string, string] = ['', '']
+  /** Substitutions allowed so far: the competition's number, and one more once extra time has begun. */
+  private get subCap() { return this.opts.subs + (this.period >= 3 ? 1 : 0) }
   private forceSub(t: 0 | 1, s: number) {
-    if (this.subsUsed[t] < this.opts.subs) {
+    if (this.subsUsed[t] < this.subCap) {
       const b = this.pickBench(t, s)
       if (b >= 0) { this.doSub(t, s, b); return }
     }
@@ -1023,7 +1025,7 @@ export class MatchSim {
       for (const t of [0, 1] as const) this.energy[t] = this.energy[t].map((e) => Math.min(100, e + 6))
     } else if (this.period === 2) {
       if (this.opts.knockout && this.score[0] === this.score[1]) {
-        this.ev('half', 0, `Full-time, and we go to extra time. ${s}`)
+        this.ev('half', 0, `Full-time, and we go to extra time. ${s} Each side may make one more substitution.`)
         this.nextPeriod()
       } else this.finish(`Full-time. ${s}`)
     } else if (this.period === 3) {
@@ -1128,7 +1130,7 @@ export class MatchSim {
   }
   /** User command. Returns an error string or null. */
   substitute(t: 0 | 1, outId: number, inId: number): string | null {
-    if (this.subsUsed[t] >= this.opts.subs) return 'No substitutions left.'
+    if (this.subsUsed[t] >= this.subCap) return 'No substitutions left.'
     const s = this.on[t].findIndex((i) => i >= 0 && this.teams[t].players[i].id === outId)
     const b = this.teams[t].players.findIndex((p) => p.id === inId)
     if (s < 0 || b < 0) return 'Player not available.'
@@ -1175,11 +1177,11 @@ export class MatchSim {
         // a comfortable lead is the time to give a prospect minutes: in friendlies from two goals up after
         // the break, in competitive matches only when it is truly over (four up, last quarter of an hour)
         const safe = this.opts.importance <= 0.3 ? (lead >= 3 && min >= 46) || (lead >= 2 && min >= 55) : lead >= 4 && min >= 75
-        if (safe && this.subsUsed[t] < this.opts.subs && this.blooded[t] < 3 && this.bloodProspect(t)) continue
+        if (safe && this.subsUsed[t] < this.subCap && this.blooded[t] < 3 && this.bloodProspect(t)) continue
         // with another match days away and this one won, take the important players off before they tire further
         const won = (lead >= 3 && min >= 60) || (lead >= 2 && min >= 70)
-        if (won && this.opts.rest?.[t] && this.subsUsed[t] < this.opts.subs && this.rested[t] < 3 && this.restKeyPlayer(t)) continue
-        if (this.subsUsed[t] < this.opts.subs) {
+        if (won && this.opts.rest?.[t] && this.subsUsed[t] < this.subCap && this.rested[t] < 3 && this.restKeyPlayer(t)) continue
+        if (this.subsUsed[t] < this.subCap) {
           // replace the most tired / worst performing outfielder
           let worst = -1
           let wv = 1e9
@@ -1270,7 +1272,7 @@ export class MatchSim {
       min, plus, period: this.period, done: this.done, score: [...this.score] as [number, number], pens: this.pens, stats: ts,
       players: this.ps, on: [this.on[0].map((i) => (i >= 0 ? this.teams[0].players[i].id : -1)), this.on[1].map((i) => (i >= 0 ? this.teams[1].players[i].id : -1))],
       energy: [this.energy[0].map(Math.round), this.energy[1].map(Math.round)],
-      subsLeft: [this.opts.subs - this.subsUsed[0], this.opts.subs - this.subsUsed[1]],
+      subsLeft: [this.subCap - this.subsUsed[0], this.subCap - this.subsUsed[1]],
       momentum: this.momentum, tactics: [this.teams[0].tactic, this.teams[1].tactic],
     }
   }
